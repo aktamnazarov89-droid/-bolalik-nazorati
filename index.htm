@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nazoratchi — Bolalik balansi</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+    h1 { font-size: 22px; }
+    .sub { color: #475569; font-size: 14px; }
+    .pill {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .pill-admin { background: #dbeafe; color: #1d4ed8; }
+    .pill-kid { background: #dcfce7; color: #15803d; }
+    .card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    h2 { font-size: 17px; margin-bottom: 10px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155; }
+    input, select, button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      padding: 9px 12px;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    button {
+      background: #1d4ed8;
+      color: #fff;
+      border-color: #1d4ed8;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { opacity: 0.94; }
+    button.secondary { background: #fff; color: #1e293b; border-color: #cbd5e1; }
+    button.danger { background: #dc2626; border-color: #dc2626; }
+    button.success { background: #15803d; border-color: #15803d; }
+    ul { list-style: none; margin-top: 10px; }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .done { text-decoration: line-through; color: #64748b; }
+    .badge {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .blocked { background: #fee2e2; color: #b91c1c; }
+    .allowed { background: #dcfce7; color: #15803d; }
+    .link-box {
+      width: 100%;
+      background: #fff;
+      font-size: 13px;
+      color: #0f172a;
+    }
+    .note {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Nazoratchi — Bolalik balansi</h1>
+        <p class="sub" id="modeSubtitle">Boshqaruv va bola muvozanati tizimi</p>
+      </div>
+      <div class="row">
+        <span id="modeBadge" class="pill pill-admin">Boshqaruv rejimi</span>
+        <button id="switchModeBtn" class="secondary" onclick="toggleModeWithPin()">Bola rejimiga o‘tish</button>
+      </div>
+    </div>
+
+    <!-- HAVOLALAR VA PIN -->
+    <div class="card" id="adminControls">
+      <h2>Boshqaruv sozlamalari, xona va havolalar</h2>
+      <div class="row" style="margin-bottom: 12px;">
+        <div>
+          <label for="pinInput">4 xonali PIN-kod</label>
+          <input id="pinInput" type="password" maxlength="4" placeholder="Masalan: 1234" style="width: 140px;">
+        </div>
+        <div>
+          <label for="roomInput">Oila / xona kodi</label>
+          <input id="roomInput" type="text" placeholder="Masalan: oila-1" style="width: 180px;">
+        </div>
+        <div>
+          <label for="limitInput">Kunlik ekran limiti (daq)</label>
+          <input id="limitInput" type="number" min="10" max="480" style="width: 140px;">
+        </div>
+        <div style="align-self: flex-end;">
+          <button onclick="saveSettings()">Sozlamani saqlash</button>
+        </div>
+      </div>
+
+      <label for="kidLinkField">Bola uchun alohida havola</label>
+      <div class="row" style="margin-bottom: 10px;">
+        <input id="kidLinkField" class="link-box" type="text" readonly>
+        <button class="success" onclick="copyLink('kidLinkField')">Bola linkini nusxalash</button>
+      </div>
+
+      <label for="adminLinkField">Boshqaruv (ota-ona) havolasi</label>
+      <div class="row">
+        <input id="adminLinkField" class="link-box" type="text" readonly>
+        <button class="secondary" onclick="copyLink('adminLinkField')">Boshqaruv linkini nusxalash</button>
+      </div>
+      <p id="copyMsg" class="note"></p>
+    </div>
+
+    <!-- ILOVA VA O'YINLARNI BLOKLASH -->
+    <div class="card">
+      <h2>Ilova va o‘yinlarni bloklash / limitlash</h2>
+      <div class="row" id="appAddRow" style="margin-bottom: 10px;">
+        <input id="newAppName" type="text" placeholder="Masalan: YouTube yoki Roblox" style="flex:1; min-width: 180px;">
+        <input id="newAppLimit" type="number" min="0" max="300" value="30" placeholder="Limit (daq)" style="width: 120px;">
+        <button onclick="addApp()">Ilova qo‘shish</button>
+      </div>
+      <ul id="appList"></ul>
+      <p class="note">
+        Eslatma: Veb-sahifa dastur ichidagi ilova/o‘yin holatini boshqaradi; telefon tizimidagi tashqi ilovalarni majburiy bloklash uchun Android tizim cheklovi / alohida ilova kerak bo‘ladi.
+      </p>
+    </div>
+
+    <!-- VAZIFALAR -->
+    <div class="card">
+      <h2>Kunlik vazifalar</h2>
+      <div class="row" id="taskAddRow" style="margin-bottom: 10px;">
+        <input id="newTaskTitle" type="text" placeholder="Yangi vazifa yozing..." style="flex:1; min-width: 200px;">
+        <select id="newTaskCat">
+          <option value="O‘qish">O‘qish</option>
+          <option value="Vazifa">Vazifa</option>
+          <option value="Tartib">Tartib</option>
+          <option value="Dam olish">Dam olish</option>
+        </select>
+        <button onclick="addTask()">Vazifa qo‘shish</button>
+      </div>
+      <ul id="taskList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "nazoratchi_bolalik_balansi_v2";
+
+    const initialData = {
+      pin: "1234",
+      room: "oila-1",
+      dailyLimit: 60,
+      apps: [
+        { id: 1, name: "Roblox", limit: 30, used: 0, blocked: true },
+        { id: 2, name: "YouTube", limit: 45, used: 10, blocked: false },
+        { id: 3, name: "PUBG Mobile", limit: 20, used: 0, blocked: true },
+        { id: 4, name: "TikTok", limit: 15, used: 0, blocked: true }
+      ],
+      tasks: [
+        { id: 101, title: "10 bet kitob o‘qish", category: "O‘qish", done: false },
+        { id: 102, title: "Maktab vazifalarini bajarish", category: "Vazifa", done: false },
+        { id: 103, title: "Xona va stolni yig‘ishtirish", category: "Tartib", done: false },
+        { id: 104, title: "20 daqiqa jismoniy mashq / sayr", category: "Dam olish", done: false }
+      ]
+    };
+
+    function getModeFromHash() {
+      const h = (location.hash || "").toLowerCase();
+      if (h.includes("mode=kid") || h.includes("/kid")) return "kid";
+      return "admin";
+    }
+
+    let currentMode = getModeFromHash();
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(initialData);
+        const parsed = JSON.parse(raw);
+        return {
+          pin: parsed.pin || "1234",
+          room: parsed.room || "oila-1",
+          dailyLimit: Number(parsed.dailyLimit) || 60,
+          apps: Array.isArray(parsed.apps) && parsed.apps.length ? parsed.apps : structuredClone(initialData.apps),
+          tasks: Array.isArray(parsed.tasks) && parsed.tasks.length ? parsed.tasks : structuredClone(initialData.tasks)
+        };
+      } catch {
+        return structuredClone(initialData);
+      }
+    }
+
+    let state = loadData();
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function buildLinks() {
+      const base = location.origin + location.pathname;
+      const roomEnc = encodeURIComponent(state.room || "oila-1");
+      return {
+        kid: `${base}#mode=kid&room=${roomEnc}`,
+        admin: `${base}#mode=admin&room=${roomEnc}`
+      };
+    }
+
+    function saveSettings() {
+      if (currentMode !== "admin") return;
+      const pinVal = document.getElementById("pinInput").value.trim();
+      const roomVal = document.getElementById("roomInput").value.trim();
+      const limitVal = parseInt(document.getElementById("limitInput").value, 10);
+
+      if (pinVal && /^\d{4}$/.test(pinVal)) {
+        state.pin = pinVal;
+      } else if (pinVal) {
+        alert("PIN-kod aynan 4 ta raqamdan iborat bo‘lishi kerak.");
+        return;
+      }
+
+      if (roomVal) state.room = roomVal;
+      if (!isNaN(limitVal) && limitVal >= 10) state.dailyLimit = limitVal;
+
+      saveData();
+      document.getElementById("copyMsg").textContent = `Sozlamalar saqlandi. Kunlik limit: ${state.dailyLimit} daqiqa.`;
+    }
+
+    function copyLink(inputId) {
+      const el = document.getElementById(inputId);
+      el.select();
+      navigator.clipboard?.writeText(el.value).catch(() => {});
+      document.execCommand?.("copy");
+      document.getElementById("copyMsg").textContent = "Havola nusxalandi!";
+    }
+
+    function toggleModeWithPin() {
+      if (currentMode === "admin") {
+        location.hash = `#mode=kid&room=${encodeURIComponent(state.room)}`;
+        currentMode = "kid";
+        render();
+      } else {
+        const entered = prompt("Boshqaruv rejimiga kirish uchun 4 xonali PIN-kodni kiriting:");
+        if (entered === null) return;
+        if (entered.trim() === state.pin) {
+          location.hash = `#mode=admin&room=${encodeURIComponent(state.room)}`;
+          currentMode = "admin";
+          render();
+        } else {
+          alert("PIN-kod noto‘g‘ri!");
+        }
+      }
+    }
+
+    function addApp() {
+      if (currentMode !== "admin") return;
+      const nameInput = document.getElementById("newAppName");
+      const limitInput = document.getElementById("newAppLimit");
+      const name = nameInput.value.trim();
+      const limit = parseInt(limitInput.value, 10);
+      if (!name) return;
+      state.apps.push({
+        id: Date.now(),
+        name,
+        limit: isNaN(limit) ? 30 : Math.max(0, limit),
+        used: 0,
+        blocked: false
+      });
+      nameInput.value = "";
+      saveData();
+    }
+
+    function toggleBlock(id) {
+      if (currentMode !== "admin") return;
+      const app = state.apps.find(a => a.id === id);
+      if (app) {
+        app.blocked = !app.blocked;
+        saveData();
+      }
+    }
+
+    function useAppMinute(id) {
+      const app = state.apps.find(a => a.id === id);
+      if (!app) return;
+      if (app.blocked) {
+        alert(`"${app.name}" hozir bloklangan! Boshqaruv rejimida blokni ochish kerak.`);
+        return;
+      }
+      if (app.limit > 0 && app.used >= app.limit) {
+        app.blocked = true;
+        alert(`"${app.name}" uchun kunlik ${app.limit} daqiqalik limit tugadi.`);
+        saveData();
+        return;
+      }
+      app.used += 5;
+      if (app.limit > 0 && app.used >= app.limit) {
+        app.blocked = true;
+      }
+      saveData();
+    }
+
+    function deleteApp(id) {
+      if (currentMode !== "admin") return;
+      state.apps = state.apps.filter(a => a.id !== id);
+      saveData();
+    }
+
+    function addTask() {
+      if (currentMode !== "admin") return;
+      const titleEl = document.getElementById("newTaskTitle");
+      const catEl = document.getElementById("newTaskCat");
+      const title = titleEl.value.trim();
+      if (!title) return;
+      state.tasks.push({
+        id: Date.now(),
+        title,
+        category: catEl.value,
+        done: false
+      });
+      titleEl.value = "";
+      saveData();
+    }
+
+    function toggleTask(id) {
+      const t = state.tasks.find(item => item.id === id);
+      if (t) {
+        t.done = !t.done;
+        saveData();
+      }
+    }
+
+    function deleteTask(id) {
+      if (currentMode !== "admin") return;
+      state.tasks = state.tasks.filter(item => item.id !== id);
+      saveData();
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function render() {
+      const isAdmin = currentMode === "admin";
+      const badge = document.getElementById("modeBadge");
+      const sub = document.getElementById("modeSubtitle");
+      const switchBtn = document.getElementById("switchModeBtn");
+
+      badge.textContent = isAdmin ? "Boshqaruv rejimi" : "Bola rejimi";
+      badge.className = "pill " + (isAdmin ? "pill-admin" : "pill-kid");
+      sub.textContent = isAdmin
+        ? `Xona: ${state.room} | Kunlik umumiy limit: ${state.dailyLimit} daqiqa`
+        : `Xona: ${state.room} | Kunlik limit: ${state.dailyLimit} daqiqa (Bola ko‘rinishi)`;
+      switchBtn.textContent = isAdmin ? "Bola rejimiga o‘tish" : "Ota-ona (PIN) kirishi";
+
+      document.getElementById("adminControls").style.display = isAdmin ? "block" : "none";
+      document.getElementById("appAddRow").style.display = isAdmin ? "flex" : "none";
+      document.getElementById("taskAddRow").style.display = isAdmin ? "flex" : "none";
+
+      if (isAdmin) {
+        document.getElementById("pinInput").value = state.pin;
+        document.getElementById("roomInput").value = state.room;
+        document.getElementById("limitInput").value = state.dailyLimit;
+        const links = buildLinks();
+        document.getElementById("kidLinkField").value = links.kid;
+        document.getElementById("adminLinkField").value = links.admin;
+      }
+
+      const appList = document.getElementById("appList");
+      appList.innerHTML = "";
+      state.apps.forEach(app => {
+        const li = document.createElement("li");
+        const statusCls = app.blocked ? "blocked" : "allowed";
+        const statusTxt = app.blocked ? "BLOKLANGAN" : "RUHSAT";
+        li.innerHTML = `
+          <div>
+            <strong>${esc(app.name)}</strong>
+            <span class="badge ${statusCls}">${statusTxt}</span>
+            <span class="badge">Ishlatilgan: ${app.used} / ${app.limit} daq</span>
+          </div>
+          <div class="row">
+            <button class="secondary" onclick="useAppMinute(${app.id})">+5 daq sinash</button>
+            ${isAdmin ? `
+              <button class="${app.blocked ? "success" : "danger"}" onclick="toggleBlock(${app.id})">
+                ${app.blocked ? "Blokdan chiqarish" : "Bloklash"}
+              </button>
+              <button class="secondary" onclick="deleteApp(${app.id})">O‘chirish</button>
+            ` : ""}
+          </div>
+        `;
+        appList.appendChild(li);
+      });
+
+      const taskList = document.getElementById("taskList");
+      taskList.innerHTML = "";
+      state.tasks.forEach(t => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <div>
+            <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTask(${t.id})">
+            <span class="${t.done ? "done" : ""}">${esc(t.title)}</span>
+            <span class="badge">${esc(t.category)}</span>
+          </div>
+          ${isAdmin ? `<button class="secondary" onclick="deleteTask(${t.id})">O‘chirish</button>` : ""}
+        `;
+        taskList.appendChild(li);
+      });
+    }
+
+    window.addEventListener("hashchange", () => {
+      currentMode = getModeFromHash();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
